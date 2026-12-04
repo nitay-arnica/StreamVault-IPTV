@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.streamvault.app.update.AppUpdateCheckWorker
 import com.streamvault.data.manager.recording.RecordingReconcileWorker
 import com.streamvault.data.repository.ProviderDeletionCleanupWorker
 import com.streamvault.data.sync.ProviderSyncWorker
@@ -26,7 +25,9 @@ class StartupWorkRegistry @Inject constructor(
     private val stremioAccount: com.streamvault.domain.model.stremio.StremioAccount
 ) {
     fun register() {
-        AppUpdateCheckWorker.enqueue(context)
+        // Self-updates are permanently disabled in this fork. Cancel work that may have
+        // been persisted by an older installation instead of scheduling another check.
+        WorkManager.getInstance(context).cancelUniqueWork("app-update-check")
         stremioAccount.start()
         com.streamvault.app.stremio.StremioBackgroundWorker.enqueue(context)
 
