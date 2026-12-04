@@ -1146,13 +1146,11 @@ class PreferencesRepository @Inject constructor(
         preferences[PreferencesKeys.AUTO_PLAY_NEXT_EPISODE] ?: true
     }
 
-    override val autoCheckAppUpdates: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[PreferencesKeys.AUTO_CHECK_APP_UPDATES] ?: true
-    }
+    // Application self-updates are intentionally unavailable in this fork. Keep these
+    // legacy preference contracts pinned off so restored backups cannot re-enable them.
+    override val autoCheckAppUpdates: Flow<Boolean> = flowOf(false)
 
-    override val autoDownloadAppUpdates: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[PreferencesKeys.AUTO_DOWNLOAD_APP_UPDATES] ?: false
-    }
+    override val autoDownloadAppUpdates: Flow<Boolean> = flowOf(false)
 
     override val lastAppUpdateCheckTimestamp: Flow<Long?> = context.dataStore.data.map { preferences ->
         preferences[PreferencesKeys.LAST_APP_UPDATE_CHECK_TIMESTAMP]?.takeIf { it > 0L }

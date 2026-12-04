@@ -4,6 +4,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SettingsDestinationTest {
+    @Test fun `self-update page is not exposed`() {
+        assertTrue(SettingsPage.entries.none { it.name == "UPDATES" })
+    }
+
     @Test fun `pages have unique stable keys and valid owners`() {
         assertEquals(SettingsPage.entries.size, SettingsPage.entries.map { it.name }.distinct().size)
         SettingsPage.entries.forEach { page ->

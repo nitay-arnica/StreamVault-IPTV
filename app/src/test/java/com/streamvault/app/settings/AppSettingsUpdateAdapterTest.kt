@@ -1,40 +1,31 @@
 package com.streamvault.app.settings
 
 import com.google.common.truth.Truth.assertThat
-import com.streamvault.app.BuildConfig
-import com.streamvault.app.update.AppUpdateDownloadState
-import com.streamvault.app.update.AppUpdateChannel
-import com.streamvault.app.update.AppUpdateInstaller
-import com.streamvault.app.update.GitHubReleaseChecker
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.streamvault.domain.model.Result
+import kotlinx.coroutines.test.runTest
+import org.robolectric.RuntimeEnvironment
 import org.junit.Test
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
 class AppSettingsUpdateAdapterTest {
 
     @Test
-    fun isRemoteVersionNewer_delegatesToCurrentBuildPolicy() {
-        val releaseChecker = mock<GitHubReleaseChecker>()
-        val updateInstaller = mock<AppUpdateInstaller>()
-        whenever(updateInstaller.downloadState).thenReturn(MutableStateFlow(AppUpdateDownloadState()))
-        val adapter = AppSettingsUpdateAdapter(releaseChecker, updateInstaller)
-        val remoteVersionName = if (AppUpdateChannel.fromBuildConfig(
-                BuildConfig.APP_UPDATE_CHANNEL,
-                BuildConfig.VERSION_NAME
-            ) == AppUpdateChannel.Beta
-        ) {
-            "999.0.0-beta"
-        } else {
-            "999.0.0"
-        }
+    fun `all self-update operations stay disabled`() = runTest {
+        val adapter = AppSettingsUpdateAdapter(RuntimeEnvironment.getApplication())
 
-        assertThat(
-            adapter.isRemoteVersionNewer(
-                remoteVersionCode = Int.MAX_VALUE,
-                remoteVersionName = remoteVersionName,
-                remotePublishedAt = null
-            )
-        ).isTrue()
+        assertThat(adapter.shouldAutoCheckForUpdates(null, null)).isFalse()
+        assertThat(adapter.fetchLatestRelease()).isInstanceOf(Result.Error::class.java)
+        assertThat(adapter.startDownload(fakeRelease())).isInstanceOf(Result.Error::class.java)
+        assertThat(adapter.installDownloadedUpdate(null)).isInstanceOf(Result.Error::class.java)
+        assertThat(adapter.downloadState.value.downloadId).isNull()
     }
+
+    private fun fakeRelease() = com.streamvault.feature.settings.api.SettingsReleaseInfo(
+        versionName = "999.0.0",
+        versionCode = Int.MAX_VALUE,
+        releaseUrl = "https://example.test/release",
+        downloadUrl = "https://example.test/update.apk",
+        downloadSha256 = null,
+        releaseNotes = "",
+        publishedAt = null,
+    )
 }

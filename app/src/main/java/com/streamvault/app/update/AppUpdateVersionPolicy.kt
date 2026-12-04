@@ -4,6 +4,36 @@ import com.streamvault.app.BuildConfig
 import java.time.Instant
 import kotlin.math.max
 
+data class AppUpdateDownloadState(
+    val status: AppUpdateDownloadStatus = AppUpdateDownloadStatus.Idle,
+    val versionName: String? = null,
+    val downloadId: Long? = null,
+    val installPermissionRequired: Boolean = false,
+)
+
+enum class AppUpdateDownloadStatus {
+    Idle,
+    Downloading,
+    Downloaded,
+    Failed,
+}
+
+enum class AppUpdateChannel(val id: String) {
+    Stable(id = "stable"),
+    Beta(id = "beta");
+
+    companion object {
+        fun fromCurrentBuild(): AppUpdateChannel =
+            fromBuildConfig(BuildConfig.APP_UPDATE_CHANNEL, BuildConfig.VERSION_NAME)
+
+        fun fromBuildConfig(channelId: String?, versionName: String): AppUpdateChannel = when {
+            channelId.equals(Beta.id, ignoreCase = true) -> Beta
+            versionName.contains("-beta", ignoreCase = true) -> Beta
+            else -> Stable
+        }
+    }
+}
+
 enum class AppUpdateActionState {
     None,
     DownloadLatest,

@@ -1,14 +1,12 @@
 package com.streamvault.app.catalog
 
 import com.google.common.truth.Truth.assertThat
-import com.streamvault.app.update.AppUpdateActionState
 import com.streamvault.domain.model.Result
 import com.streamvault.domain.model.StreamInfo
 import com.streamvault.feature.catalog.api.CatalogCastPlaybackEvent
 import com.streamvault.feature.catalog.api.CatalogCastRequest
 import com.streamvault.feature.catalog.api.CatalogCastStartResult
 import com.streamvault.feature.catalog.api.CatalogMessage
-import com.streamvault.feature.catalog.api.CatalogUpdateAction
 import com.streamvault.feature.playback.api.CastMediaRequest
 import com.streamvault.feature.playback.cast.CastMediaRequestBuildResult
 import com.streamvault.feature.playback.cast.CastPlaybackEvent
@@ -16,6 +14,7 @@ import com.streamvault.feature.playback.cast.CastStartResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
@@ -117,20 +116,6 @@ class AppCatalogAdaptersTest {
     }
 
     @Test
-    fun `update action mapping preserves all existing states`() {
-        assertThat(AppCatalogUpdatePort.mapAction(AppUpdateActionState.None))
-            .isEqualTo(CatalogUpdateAction.None)
-        assertThat(AppCatalogUpdatePort.mapAction(AppUpdateActionState.DownloadLatest))
-            .isEqualTo(CatalogUpdateAction.DownloadLatest)
-        assertThat(AppCatalogUpdatePort.mapAction(AppUpdateActionState.Downloading))
-            .isEqualTo(CatalogUpdateAction.Downloading)
-        assertThat(AppCatalogUpdatePort.mapAction(AppUpdateActionState.InstallLatest))
-            .isEqualTo(CatalogUpdateAction.InstallLatest)
-        assertThat(AppCatalogUpdatePort.mapAction(AppUpdateActionState.InstallPermissionRequired))
-            .isEqualTo(CatalogUpdateAction.InstallPermissionRequired)
-    }
-
-    @Test
     fun `update adapter forwards install sha unchanged`() = runTest {
         var receivedSha: String? = null
         val adapter = AppCatalogUpdatePort(
@@ -143,6 +128,14 @@ class AppCatalogAdaptersTest {
 
         assertThat(adapter.installDownloadedUpdate("sha-256")).isEqualTo(Result.Success(Unit))
         assertThat(receivedSha).isEqualTo("sha-256")
+    }
+
+    @Test
+    fun `production update adapter never exposes or installs an app update`() = runTest {
+        val adapter = AppCatalogUpdatePort(org.robolectric.RuntimeEnvironment.getApplication())
+
+        assertThat(adapter.notice.first()).isNull()
+        assertThat(adapter.installDownloadedUpdate("sha-256")).isInstanceOf(Result.Error::class.java)
     }
 
     private class FakeCastOperations(
